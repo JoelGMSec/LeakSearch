@@ -6,13 +6,9 @@
 
 import os
 import json
-import urllib3
-import requests
 import argparse
 from tabulate import tabulate
 from neotermcolor import colored
-from requests import ConnectionError
-urllib3.disable_warnings()
 
 banner = r"""
   _               _     ____                      _     
@@ -25,82 +21,41 @@ banner2 = r"""
   ------------------- by @JoelGMSec -------------------
   """
 
-def find_leaks_proxynova(email, proxy, number):
-    url = f"https://api.proxynova.com/comb?query={email}"
-    headers = {'User-Agent': 'curl'}
-    session = requests.session()
-
-    if proxy:
-        session.proxies = {'http': proxy, 'https': proxy}
-
-    response = session.get(url, headers=headers, verify=False)
-
-    if response.status_code == 200:
-        data = json.loads(response.text)
-        total_results = data.get("count", 0)
-        print(colored(f"[*] Found {total_results} different records in database", "magenta"), end='')
-
-        lines = data.get("lines", [])[:number]
-        return lines
-    else:
-        print(colored(f"[!] Failed to fetch results from ProxyNova. Status code: {response.status_code}\n", "red"))
-        return []
-
 def find_leaks_local_db(database, keyword, number):
     if not os.path.exists(database):
-        print(colored(f"[!] Local database file not found: {database}\n", "red"))
-        exit(-1)
+        raise FileNotFoundError(f"Local database file not found: {database}")
 
     if database.endswith('.json'):
-        with open(database, 'r') as json_file:
-            try:
-                data = json.load(json_file)
-                lines = data.get("lines", [])
-            except json.JSONDecodeError:
-                print(colored("[!] Error: Failed to parse local database as JSON\n", "red"))
-                exit(-1)
+        with open(database, 'r', encoding='utf-8') as json_file:
+            data = json.load(json_file)
+        if not isinstance(data, dict) or not isinstance(data.get("lines"), list):
+            raise ValueError("JSON local database must contain a 'lines' array")
+        lines = data["lines"]
+        if not all(isinstance(line, str) for line in lines):
+            raise ValueError("JSON local database lines must all be strings")
     else:
-        file_length = os.path.getsize(database)
-        block_size = 1
-        line_count = 0
-        results = []
+        with open(database, 'r', encoding='utf-8') as text_file:
+            lines = text_file.readlines()
 
-        try:
-            with open(database, 'r') as file:
-                while True:
-                    block = [next(file).strip() for _ in range(block_size)]
-                    line_count += len(block)
+    if number is not None and number <= 0:
+        return []
 
-                    if not block or line_count > file_length:
-                        break
+    results = []
+    for line in lines:
+        line = line.strip()
+        if keyword.lower() in line.lower():
+            results.append(line)
+            if number is not None and len(results) >= number:
+                break
 
-                    filtered_block = [line for line in block if keyword.lower() in line.lower()]
-                    results.extend(filtered_block)
+    return results
 
-                    print(colored(f"\r[*] Reading {line_count} lines in database..", "magenta"), end='', flush=True)
-
-                    if number is not None and len(results) >= number:
-                        break
-
-        except KeyboardInterrupt:
-            print (colored("\n[!] Exiting..\n", "red"))
-            exit(-1)
-
-        except:
-            pass
-        
-        return results[:number] if number is not None else results
-
-def main(database, keyword, output=None, proxy=None, number=20):
-    print(colored(f"[>] Searching for {keyword} leaks in {database}..", "yellow"))
-
-    if database.lower() == "proxynova":
-        results = find_leaks_proxynova(keyword.strip(), proxy, number)
-    else:
-        results = find_leaks_local_db(database.strip(), keyword.strip(), number)
+def main(database, keyword, output=None, number=20):
+    print(colored(f"[>] Searching for {keyword} in local file {database}..", "yellow"))
+    results = find_leaks_local_db(database.strip(), keyword.strip(), number)
 
     if not results:
-        print(colored(f"\n[!] No leaks found in {database}!\n", "red"))
+        print(colored(f"\n[!] No matches found in local file {database}!\n", "red"))
     else:
         print_results(results, output, number)
 
@@ -133,11 +88,14 @@ if __name__ == '__main__':
     print(colored(banner, "blue"))
     print(colored(banner2, "green"))
     parser = argparse.ArgumentParser()
-    parser.add_argument("-d", "--database", default="ProxyNova", help="Database used for the search (ProxyNova or LocalFile)")
-    parser.add_argument("-k", "--keyword", help="Keyword (user/domain/pass) to search for leaks in the DB")
+    demo_database = os.path.join(os.path.dirname(os.path.abspath(__file__)), "demo_data.txt")
+    parser.add_argument(
+        "-d", "--database", default=demo_database,
+        help="Local text or JSON file (defaults to the bundled synthetic demo data)",
+    )
+    parser.add_argument("-k", "--keyword", help="Keyword to search for in the local file")
     parser.add_argument("-n", "--number", type=int, default=20, help="Number of results to show (default is 20)")
     parser.add_argument("-o", "--output", help="Save the results as json or txt into a file")
-    parser.add_argument("-p", "--proxy", help="Set HTTP/S proxy (like http://localhost:8080)")
     args = parser.parse_args()
 
     if not args.keyword:
@@ -145,11 +103,8 @@ if __name__ == '__main__':
         exit(-1)
 
     try:
-        main(args.database, args.keyword, args.output, args.proxy, args.number)
+        main(args.database, args.keyword, args.output, args.number)
 
-    except ConnectionError:
-        print(colored("[!] Can't connect to service! Check your internet connection!\n", "red"))
-    
     except KeyboardInterrupt:
         print (colored("\n[!] Exiting..\n", "red"))
         exit(-1)

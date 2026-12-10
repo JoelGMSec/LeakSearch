@@ -1,9 +1,7 @@
 <p align="center"><img width=550 alt="LeakSearch" src="https://github.com/JoelGMSec/LeakSearch/blob/main/LeakSearch.png"></p>
 
 # LeakSearch
-**LeakSearch** is a simple tool to search and parse plain text passwords using ProxyNova COMB (Combination Of Many Breaches) over the Internet. You can define a custom proxy and you can also use your own password file, to search using different keywords: such as user, domain or password. 
-
-In addition, you can define how many results you want to display on the terminal and export them as JSON or TXT files. Due to the simplicity of the code, it is very easy to add new sources, so more providers will be added in the future.
+**LeakSearch** is configured here as an offline-only local search demo. It searches a local text or JSON file for a keyword and can display or export matching lines. The bundled `demo_data.txt` contains clearly synthetic values using the reserved `.invalid` domain; it does not contain real credentials. This demo makes no network queries.
 
 
 # Requirements
@@ -19,6 +17,28 @@ git clone https://github.com/JoelGMSec/LeakSearch
 ```
 
 
+# Offline demo
+
+Install the requirements into the interpreter selected in PyCharm (`py -3 -m pip install -r requirements.txt` from PowerShell, or use PyCharm's interpreter package installer). Create a **Python** run configuration with:
+
+- **Script path:** the repository's `LeakSearch.py`
+- **Working directory:** the repository root
+- **Script parameters:** `-k example.invalid`
+
+Run the configuration to search the bundled synthetic fixture. The same safe demo can be run from a terminal in the repository root:
+
+```shell
+py -3 LeakSearch.py -k example.invalid
+```
+
+To search another local text or JSON file, specify its path explicitly:
+
+```shell
+py -3 LeakSearch.py -d ".\local-file.txt" -k example.invalid
+```
+
+JSON input must contain a `lines` array of strings. Results can be limited with `-n` or saved using `-o results.txt` / `-o results.json`. The bundled fixture is synthetic; only use other local files when you are authorized to inspect their contents.
+
 # Usage
 ```
   _               _     ____                      _     
@@ -29,27 +49,19 @@ git clone https://github.com/JoelGMSec/LeakSearch
                                                
   ------------------- by @JoelGMSec -------------------
   
-usage: LeakSearch.py [-h] [-d DATABASE] [-k KEYWORD] [-n NUMBER] [-o OUTPUT] [-p PROXY]
+usage: LeakSearch.py [-h] [-d DATABASE] [-k KEYWORD] [-n NUMBER] [-o OUTPUT]
 
 options:
   -h, --help            show this help message and exit
   -d DATABASE, --database DATABASE
-                        Database used for the search (ProxyNova or LocalDataBase)
+                        Path to a local text or JSON file (defaults to demo_data.txt)
   -k KEYWORD, --keyword KEYWORD
-                        Keyword (user/domain/pass) to search for leaks in the DB
+                        Keyword to search for in the local file
   -n NUMBER, --number NUMBER
                         Number of results to show (default is 20)
   -o OUTPUT, --output OUTPUT
                         Save the results as json or txt into a file
-  -p PROXY, --proxy PROXY
-                        Set HTTP/S proxy (like http://localhost:8080)
-
 ```
-
-### The detailed guide of use can be found at the following link:
-
-https://darkbyte.net/buscando-y-filtrando-contrasenas-con-leaksearch
-
 
 # License
 This project is licensed under the GNU 3.0 license - see the LICENSE file for more details.
