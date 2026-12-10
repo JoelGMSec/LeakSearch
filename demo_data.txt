@@ -1,0 +1,5 @@
+# Synthetic demo records only; these are not real accounts or passwords.
+demo.alex@example.invalid:DEMO-ONLY-NOT-A-REAL-PASSWORD
+demo.sam@example.invalid:NOT-A-REAL-CREDENTIAL-123
+student.demo@example.invalid:SYNTHETIC-DEMO-VALUE
+local.test@example.invalid:DEMO-ONLY-EXAMPLE-STRING
